@@ -2,6 +2,8 @@ using System.Net.Mime;
 using M223PunchclockDotnet.Model;
 using M223PunchclockDotnet.Service;
 using Microsoft.AspNetCore.Mvc;
+using M223PunchclockDotnet.Dto;
+
 
 namespace M223PunchclockDotnet.Controllers
 {
@@ -17,27 +19,29 @@ namespace M223PunchclockDotnet.Controllers
         }
 
         [HttpGet]
-        [ProducesResponseType<Entry>(StatusCodes.Status200OK)]
-        public async Task<IActionResult> Get()
+        [ProducesResponseType<List<EntryResponseDto>>(StatusCodes.Status200OK)]
+        public async Task<ActionResult<List<EntryResponseDto>>> Get()
         {
             var allEntries = await _entryService.FindAll();
-            return Ok(allEntries);
+            return Ok(allEntries.Select(EntryResponseDto.FromEntity).ToList());
         }
 
         [HttpPost()]
         [Consumes(MediaTypeNames.Application.Json)]
-        [ProducesResponseType<Entry>(StatusCodes.Status201Created)]
-        public async Task<ActionResult<Entry>> AddEntry(Entry entry)
+        [ProducesResponseType<EntryResponseDto>(StatusCodes.Status201Created)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+        public async Task<ActionResult<EntryResponseDto>> AddEntry(EntryRequestDto dto)
         {
-            var newElement = await _entryService.AddEntry(entry);
+            var saved = await _entryService.AddEntry(ToEntity(dto));
 
-            return CreatedAtAction(nameof(Get), new { id = entry.Id }, entry);
+            var response = EntryResponseDto.FromEntity(saved);
+            return CreatedAtAction(nameof(Get), new { id = saved.Id }, response);
         }
 
         [HttpDelete("{id}")]
-        [ProducesResponseType<Entry>(StatusCodes.Status200OK)]
-
-        public async Task<ActionResult<Entry>> DeleteEntry(int id)
+        [ProducesResponseType<EntryResponseDto>(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<ActionResult<EntryResponseDto>> DeleteEntry(int id)
         {
             var entry = (await _entryService.FindAll()).FirstOrDefault(e => e.Id == id);
             if (entry == null)
@@ -46,22 +50,33 @@ namespace M223PunchclockDotnet.Controllers
             }
 
             var deleteEntry = await _entryService.DeleteEntry(entry);
-            return Ok(deleteEntry);
+            return Ok(EntryResponseDto.FromEntity(deleteEntry));
         }
 
         [HttpPut("{id}")]
         [Consumes(MediaTypeNames.Application.Json)]
-        [ProducesResponseType<Entry>(StatusCodes.Status200OK)]
+        [ProducesResponseType<EntryResponseDto>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public async Task<ActionResult<Entry>> UpdateEntry(int id, Entry updatedEntry)
+        public async Task<ActionResult<EntryResponseDto>> UpdateEntry(int id, EntryRequestDto dto)
         {
-            var entry = await _entryService.UpdateEntry(id, updatedEntry);
+            var entry = await _entryService.UpdateEntry(id, ToEntity(dto));
             if (entry == null)
             {
                 return NotFound();
             }
 
-            return Ok(entry);
+            return Ok(EntryResponseDto.FromEntity(entry));
+        }
+
+        // Only called after model validation, so CheckIn/CheckOut are guaranteed to be set
+        private static Entry ToEntity(EntryRequestDto dto)
+        {
+            return new Entry
+            {
+                CheckIn = dto.CheckIn!.Value,
+                CheckOut = dto.CheckOut!.Value
+            };
         }
     }
 }
