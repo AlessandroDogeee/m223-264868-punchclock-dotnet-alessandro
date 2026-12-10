@@ -22,6 +22,11 @@ namespace M223PunchclockDotnet.Service
             return await _databaseContext.Tags.FindAsync(id);
         }
 
+        public Task<List<Tag>> FindByIds(List<int> ids)
+        {
+            return _databaseContext.Tags.Where(tag => ids.Contains(tag.Id)).ToListAsync();
+        }
+
         public async Task<Tag> AddTag(Tag tag)
         {
             _databaseContext.Tags.Add(tag);

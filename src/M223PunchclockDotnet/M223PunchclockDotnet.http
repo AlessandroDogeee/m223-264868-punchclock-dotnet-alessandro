@@ -1,0 +1,129 @@
+# Punchclock API – Testanfragen
+# Ausführen mit Visual Studio oder der VS-Code-Erweiterung "REST Client" (humao.rest-client).
+# Testdaten: Anfragen 1–8 einmal der Reihe nach ausführen.
+# Die IDs (1, 2, 3) gelten für eine frisch erstellte Datenbank.
+
+@baseUrl = http://localhost:5121
+
+### 1) Kategorie "Arbeit" erstellen
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{
+  "title": "Arbeit"
+}
+
+### 2) Kategorie "Schule" erstellen
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{
+  "title": "Schule"
+}
+
+### 3) Tag "Meeting" erstellen
+POST {{baseUrl}}/tags
+Content-Type: application/json
+
+{
+  "title": "Meeting"
+}
+
+### 4) Tag "Homeoffice" erstellen
+POST {{baseUrl}}/tags
+Content-Type: application/json
+
+{
+  "title": "Homeoffice"
+}
+
+### 5) Tag "Kundentermin" erstellen
+POST {{baseUrl}}/tags
+Content-Type: application/json
+
+{
+  "title": "Kundentermin"
+}
+
+### 6) Eintrag mit Kategorie 1 und den Tags 1 und 2
+POST {{baseUrl}}/entries
+Content-Type: application/json
+
+{
+  "checkIn": "2026-12-07T08:00:00Z",
+  "checkOut": "2026-12-07T12:00:00Z",
+  "categoryId": 1,
+  "tagIds": [1, 2]
+}
+
+### 7) Eintrag mit Kategorie 2 und Tag 3
+POST {{baseUrl}}/entries
+Content-Type: application/json
+
+{
+  "checkIn": "2026-12-08T13:00:00Z",
+  "checkOut": "2026-12-08T17:00:00Z",
+  "categoryId": 2,
+  "tagIds": [3]
+}
+
+### 8) Eintrag ohne Kategorie und ohne Tags
+POST {{baseUrl}}/entries
+Content-Type: application/json
+
+{
+  "checkIn": "2026-12-09T08:00:00Z",
+  "checkOut": "2026-12-09T11:30:00Z"
+}
+
+### Alle Einträge (Kategorie und Tags nur als IDs)
+GET {{baseUrl}}/entries
+
+### Alle Einträge mit Details (Kategorie und Tags mit Titel)
+GET {{baseUrl}}/entry-details
+
+### Ein Eintrag mit Details
+GET {{baseUrl}}/entry-details/1
+
+### Eintrag 1 bearbeiten: Kategorie 2, Tags 2 und 3
+PUT {{baseUrl}}/entries/1
+Content-Type: application/json
+
+{
+  "checkIn": "2026-12-07T08:00:00Z",
+  "checkOut": "2026-12-07T12:30:00Z",
+  "categoryId": 2,
+  "tagIds": [2, 3]
+}
+
+### Fehler: unbekannter Eintrag -> 404
+GET {{baseUrl}}/entry-details/99999
+
+### Fehler: unbekannte Kategorie -> 404
+POST {{baseUrl}}/entries
+Content-Type: application/json
+
+{
+  "checkIn": "2026-12-10T08:00:00Z",
+  "checkOut": "2026-12-10T12:00:00Z",
+  "categoryId": 999
+}
+
+### Fehler: unbekannte Tags -> 404
+POST {{baseUrl}}/entries
+Content-Type: application/json
+
+{
+  "checkIn": "2026-12-10T08:00:00Z",
+  "checkOut": "2026-12-10T12:00:00Z",
+  "tagIds": [1, 998, 999]
+}
+
+### Fehler: unbekannter Eintrag beim Bearbeiten -> 404
+PUT {{baseUrl}}/entries/99999
+Content-Type: application/json
+
+{
+  "checkIn": "2026-12-10T08:00:00Z",
+  "checkOut": "2026-12-10T12:00:00Z"
+}

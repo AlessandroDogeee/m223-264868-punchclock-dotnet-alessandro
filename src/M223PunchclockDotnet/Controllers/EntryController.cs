@@ -12,10 +12,14 @@ namespace M223PunchclockDotnet.Controllers
     public class EntryController : ControllerBase
     {
         private readonly EntryService _entryService;
+        private readonly CategoryService _categoryService;
+        private readonly TagService _tagService;
 
-        public EntryController(EntryService entryService)
+        public EntryController(EntryService entryService, CategoryService categoryService, TagService tagService)
         {
             _entryService = entryService;
+            _categoryService = categoryService;
+            _tagService = tagService;
         }
 
         [HttpGet]
@@ -30,9 +34,23 @@ namespace M223PunchclockDotnet.Controllers
         [Consumes(MediaTypeNames.Application.Json)]
         [ProducesResponseType<EntryResponseDto>(StatusCodes.Status201Created)]
         [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<EntryResponseDto>> AddEntry(EntryRequestDto dto)
         {
-            var saved = await _entryService.AddEntry(ToEntity(dto));
+            if (dto.CategoryId.HasValue && await _categoryService.FindById(dto.CategoryId.Value) == null)
+            {
+                return Problem(detail: $"Category {dto.CategoryId} not found.", statusCode: StatusCodes.Status404NotFound);
+            }
+
+            // Unknown tag IDs are the ones that could not be loaded
+            var tags = await _tagService.FindByIds(dto.TagIds);
+            var missingTagIds = dto.TagIds.Except(tags.Select(tag => tag.Id)).ToList();
+            if (missingTagIds.Count > 0)
+            {
+                return Problem(detail: $"Tags not found: {string.Join(", ", missingTagIds)}.", statusCode: StatusCodes.Status404NotFound);
+            }
+
+            var saved = await _entryService.AddEntry(ToEntity(dto, tags));
 
             var response = EntryResponseDto.FromEntity(saved);
             return CreatedAtAction(nameof(Get), new { id = saved.Id }, response);
@@ -60,7 +78,20 @@ namespace M223PunchclockDotnet.Controllers
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<EntryResponseDto>> UpdateEntry(int id, EntryRequestDto dto)
         {
-            var entry = await _entryService.UpdateEntry(id, ToEntity(dto));
+            if (dto.CategoryId.HasValue && await _categoryService.FindById(dto.CategoryId.Value) == null)
+            {
+                return Problem(detail: $"Category {dto.CategoryId} not found.", statusCode: StatusCodes.Status404NotFound);
+            }
+
+            // Unknown tag IDs are the ones that could not be loaded
+            var tags = await _tagService.FindByIds(dto.TagIds);
+            var missingTagIds = dto.TagIds.Except(tags.Select(tag => tag.Id)).ToList();
+            if (missingTagIds.Count > 0)
+            {
+                return Problem(detail: $"Tags not found: {string.Join(", ", missingTagIds)}.", statusCode: StatusCodes.Status404NotFound);
+            }
+
+            var entry = await _entryService.UpdateEntry(id, ToEntity(dto, tags));
             if (entry == null)
             {
                 return NotFound();
@@ -70,12 +101,14 @@ namespace M223PunchclockDotnet.Controllers
         }
 
         // Only called after model validation, so CheckIn/CheckOut are guaranteed to be set
-        private static Entry ToEntity(EntryRequestDto dto)
+        private static Entry ToEntity(EntryRequestDto dto, List<Tag> tags)
         {
             return new Entry
             {
                 CheckIn = dto.CheckIn!.Value,
-                CheckOut = dto.CheckOut!.Value
+                CheckOut = dto.CheckOut!.Value,
+                CategoryId = dto.CategoryId,
+                Tags = tags
             };
         }
     }

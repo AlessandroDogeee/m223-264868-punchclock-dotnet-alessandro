@@ -13,7 +13,23 @@ namespace M223PunchclockDotnet.Service
         }
         public Task<List<Entry>> FindAll()
         {
-            return _databaseContext.Entries.ToListAsync();
+            return _databaseContext.Entries.Include(entry => entry.Tags).ToListAsync();
+        }
+
+        public Task<List<Entry>> FindAllWithDetails()
+        {
+            return _databaseContext.Entries
+                .Include(entry => entry.Category)
+                .Include(entry => entry.Tags)
+                .ToListAsync();
+        }
+
+        public Task<Entry?> FindByIdWithDetails(int id)
+        {
+            return _databaseContext.Entries
+                .Include(entry => entry.Category)
+                .Include(entry => entry.Tags)
+                .FirstOrDefaultAsync(entry => entry.Id == id);
         }
 
         public async Task<Entry> AddEntry(Entry entry)
@@ -31,9 +47,11 @@ namespace M223PunchclockDotnet.Service
 
             return entry;
         }
-        public async Task<Entry> UpdateEntry(int id, Entry updatedEntry)
+        public async Task<Entry?> UpdateEntry(int id, Entry updatedEntry)
         {
-            var entry = await _databaseContext.Entries.FindAsync(id);
+            var entry = await _databaseContext.Entries
+                .Include(e => e.Tags)
+                .FirstOrDefaultAsync(e => e.Id == id);
             if (entry == null)
             {
                 return null;
@@ -41,6 +59,14 @@ namespace M223PunchclockDotnet.Service
 
             entry.CheckIn = updatedEntry.CheckIn;
             entry.CheckOut = updatedEntry.CheckOut;
+            entry.CategoryId = updatedEntry.CategoryId;
+
+            // Replace the tag links; EF adds/removes the matching rows in entry_tag
+            entry.Tags.Clear();
+            foreach (var tag in updatedEntry.Tags)
+            {
+                entry.Tags.Add(tag);
+            }
 
             await _databaseContext.SaveChangesAsync();
 

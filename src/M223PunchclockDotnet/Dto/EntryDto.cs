@@ -13,6 +13,10 @@ namespace M223PunchclockDotnet.Dto
         [Required]
         public DateTime? CheckOut { get; set; }
 
+        public int? CategoryId { get; set; }
+
+        public List<int> TagIds { get; set; } = new List<int>();
+
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
             if (CheckIn.HasValue && CheckOut.HasValue && CheckIn.Value >= CheckOut.Value)
@@ -33,13 +37,19 @@ namespace M223PunchclockDotnet.Dto
 
         public DateTime CheckOut { get; set; }
 
+        public int? CategoryId { get; set; }
+
+        public List<int> TagIds { get; set; } = new List<int>();
+
         public static EntryResponseDto FromEntity(Entry entry)
         {
             return new EntryResponseDto
             {
                 Id = entry.Id,
                 CheckIn = entry.CheckIn,
-                CheckOut = entry.CheckOut
+                CheckOut = entry.CheckOut,
+                CategoryId = entry.CategoryId,
+                TagIds = entry.Tags.Select(tag => tag.Id).ToList()
             };
         }
 
