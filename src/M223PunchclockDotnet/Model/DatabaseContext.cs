@@ -14,7 +14,8 @@ namespace M223PunchclockDotnet.Model
 
 
         public DbSet<Entry> Entries { get; set; }
-
+        public DbSet<Category> Categories { get; set; }
+        public DbSet<Tag> Tags { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<Entry>().ToTable("Entry");
@@ -30,6 +31,9 @@ namespace M223PunchclockDotnet.Model
             .HasForeignKey(entry => entry.CategoryId)
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
+
+
+
 
             modelBuilder.Entity<Entry>()
             .ToTable("Entry")
